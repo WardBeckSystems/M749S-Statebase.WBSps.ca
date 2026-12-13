@@ -21,8 +21,10 @@
 /** The Tap's address. */
 import { tapBase } from '../../src/core/tap-base';
 const DAEMON = tapBase();
-/** The keys that the statebase holds: the placement on the map, its inputs, each name and tape, the router's picks, the INTERCOM's key assignments. */
-const SHARED = [/^xtm\.placement\.(v1|inputs)$/, /\.names$/, /\.(tapes|tapecols|tapeink)$/, /^wr\.(fallback|rowRx)$/, /^xtm\.coms\.keys$/];
+/** The keys that the statebase holds: the placement on the map, its inputs, the field picked in SPORTS and PLACES, each
+ *  name and tape, the router's picks, the INTERCOM's key assignments. The picked field (user, 2026-12-13: "the
+ *  placement changes but the sets dont move", "they mis align"): one place for the core, in every window. */
+const SHARED = [/^xtm\.placement\.(v1|inputs)$/, /^xtm\.(sports|places)\.pick$/, /\.names$/, /\.(tapes|tapecols|tapeink)$/, /^wr\.(fallback|rowRx)$/, /^xtm\.coms\.keys$/];
 /** The window event for a change of shared keys (`detail.keys`). Why: the views listen for it (`onState`). */
 export const STATE_EVENT = 'xtm-state';
 /** Tells if key `k` is a shared key. Why: only shared keys go to the statebase; other keys stay in this browser. */

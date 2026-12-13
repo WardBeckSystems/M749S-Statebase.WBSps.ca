@@ -1,50 +1,80 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The STATEBASE's client (this repo's rust/, in the TAP as modules/Statebase.WBSps.ca, /api/statebase; user, 2026-12-09: "the channel names and selected
- * placement should be only 1 copy on the state a base", "the want and get", "a modules that just handles the state the
- * pipe growing thing... this is the statebase").
+ * The XTM's client of the STATEBASE (this repo's rust/, in the Tap as modules/Statebase.WBSps.ca, /api/statebase).
  *
- * What the user names and picks lives once, in the TAP: every window, every machine the same. The shared keys (SHARED)
- * are still read from this browser's storage, but a write is a WANT sent to the statebase, and the statebase's pipe
- * (GET ?since=1 on the page's flow, sent by the TAP only when it changes) GETS every change back into each window's storage, then says so (STATE_EVENT, the
- * key in its detail) for the views to draw again. Without the TAP: this browser's own, as before; when the TAP comes,
- * its copy wins, and a key only this browser has is given to it.
+ * Why: the user asked for one copy of the names and picks (user, 2026-12-09: "the channel names and selected
+ * placement should be only 1 copy on the state a base", "the want and get", "a modules that just handles the state
+ * the pipe growing thing... this is the statebase").
+ *
+ * What the user names and picks lives one time, in the Tap. Each window and each machine sees the same.
+ * - The views still read the shared keys (SHARED) from this browser's localStorage.
+ * - A write of a shared key is a WANT that goes to the statebase.
+ * - The client reads the pipe (GET ?since=1) and writes each change into this window's localStorage. Then it sends
+ *   STATE_EVENT (the keys in its detail), so that the views draw again.
+ * - Without the Tap, the browser's own copy is used, as before. When the Tap comes, the Tap's copy wins. The client
+ *   gives the Tap each key that only this browser has.
+ *
+ * The shell re-exports this file as src/state/statebase.ts. src/app.ts calls `startStatebase`; the views call
+ * `onState`. index.ts (the face) reads `statebase`.
  */
 
+/** The Tap's address. */
 const DAEMON = 'http://localhost:8467';
-/** the keys the statebase holds: the placement on the map, its inputs, every name and tape, the router's picks */
+/** The keys that the statebase holds: the placement on the map, its inputs, each name and tape, the router's picks. */
 const SHARED = [/^xtm\.placement\.(v1|inputs)$/, /\.names$/, /\.(tapes|tapecols|tapeink)$/, /^wr\.(fallback|rowRx)$/];
+/** The window event for a change of shared keys (`detail.keys`). Why: the views listen for it (`onState`). */
 export const STATE_EVENT = 'xtm-state';
+/** Tells if key `k` is a shared key. Why: only shared keys go to the statebase; other keys stay in this browser. */
 export const isShared = (k: string) => SHARED.some((r) => r.test(k));
 
+/** The last revision that this window read. */
 let rev = 0;
+/** True while the Tap answers. */
 let online = false;
-/** the pipe as this window has read it: the latest changes, newest first (the STATE-A-BASE face shows it growing) */
+/**
+ * One change in the pipe as this window read it: the revision, the key, the value and the time (ms) it came.
+ *
+ * Why: the STATE-A-BASE face shows the pipe as it grows.
+ */
 export interface PipeRow { rev: number; key: string; value: unknown; at: number }
+/** The latest changes, newest first. */
 const pipe: PipeRow[] = [];
+/** The maximum number of rows kept in `pipe`. */
 const PIPE_MAX = 64;
-/** what the face shows */
+/** The state that the face shows: the revision, the Tap's state, the pipe and the keys. Why: index.ts draws it. */
 export const statebase = {
   get rev() { return rev; },
   get online() { return online; },
   get pipe(): readonly PipeRow[] { return pipe; },
-  /** the keys this window holds shared */
+  /** Gives the shared keys in this window's localStorage, sorted. */
   keys(): string[] { const k: string[] = []; for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i)!; if (isShared(x)) k.push(x); } return k.sort(); },
 };
-/** a change from the statebase being written in: not sent back */
+/** True while the client writes a change from the statebase. Why: that write must not go back as a want. */
 let applying = false;
+/** The browser's own setItem and removeItem. Why: `startStatebase` replaces them; `apply` writes with these. */
 const setRaw = Storage.prototype.setItem, removeRaw = Storage.prototype.removeItem;
 
+/** Reads stored text as JSON, or keeps it as text. Why: localStorage holds text; the statebase holds JSON. */
 const parse = (v: string): unknown => { try { return JSON.parse(v); } catch { return v; } };
+/** Writes a value as stored text (a string stays as it is). Why: the reverse of `parse`. */
 const raw = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
 
+/**
+ * Sends a want (keys to values, `null` removes) to the statebase. It does nothing while the Tap does not answer.
+ *
+ * Why: a write of a shared key in one window must reach every other window and machine.
+ */
 function want(body: Record<string, unknown>): void {
   if (!online) return;
   void fetch(`${DAEMON}/api/statebase`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     .then((r) => r.json()).catch(() => {});
 }
 
-/** the statebase's values into this window's storage; the views told */
+/**
+ * Writes the statebase's values into this window's localStorage, then sends STATE_EVENT.
+ *
+ * Why: the views read localStorage. The event tells them to draw again. `applying` stops the writes from going back.
+ */
 function apply(values: Record<string, unknown>): void {
   const keys = Object.keys(values).filter(isShared);
   if (!keys.length) return;
@@ -55,26 +85,33 @@ function apply(values: Record<string, unknown>): void {
       if (v === null) removeRaw.call(localStorage, k);
       else if (localStorage.getItem(k) !== raw(v)) setRaw.call(localStorage, k, raw(v));
     }
-  } catch { /* private window */ } finally { applying = false; }
+  } catch { /* A private window can refuse the write. */ } finally { applying = false; }
   window.dispatchEvent(new CustomEvent(STATE_EVENT, { detail: { keys } }));
 }
 
+/** Adds each shared change to the top of `pipe` (max. PIPE_MAX rows). Why: the face shows the pipe. */
 function log(values: Record<string, unknown>, at: number): void {
   for (const [key, value] of Object.entries(values)) if (isShared(key)) pipe.unshift({ rev: at, key, value, at: Date.now() });
   pipe.length = Math.min(pipe.length, PIPE_MAX);
 }
 
+/**
+ * Reads the statebase one time and applies the changes.
+ *
+ * Why: this is how a change in another window or machine comes to this window. On the first read, the Tap's copy
+ * wins, and the keys that only this browser has go to the Tap. A failed read sets `online` to false.
+ */
 async function pull(): Promise<void> {
   try {
     const first = !online;
-    // one steady target on the page's flow (the TAP sends it only when it changes; since=1 carries the removed keys
-    // as null): no connection of its own (user, 2026-12-09: "no tap for a few seconds": a held long poll took one of
-    // the browser's six connections to the TAP)
+    // Use one steady request on the page's flow. The Tap sends it only when it changes. since=1 carries the removed
+    // keys as null. Do not hold a long poll: it took one of the browser's six connections to the Tap
+    // (user, 2026-12-09: "no tap for a few seconds").
     const d = await (await fetch(`${DAEMON}/api/statebase${first ? '' : '?since=1'}`)).json() as { rev: number; values: Record<string, unknown> };
     if (!first && d.rev === rev) { online = true; return; }
     online = true;
     if (first) {
-      // the TAP's copy wins; what only this browser has is given to it
+      // The Tap's copy wins. Give the Tap the keys that only this browser has.
       const mine: Record<string, unknown> = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i)!;
@@ -82,7 +119,7 @@ async function pull(): Promise<void> {
       }
       if (Object.keys(mine).length) want(mine);
     }
-    // only what differs from this window's copy (the flow carries the whole list each time it changes)
+    // Apply only the values that are not the same as this window's copy. The flow carries the full list at each change.
     const changed = Object.fromEntries(Object.entries(d.values).filter(([k, v]) => isShared(k) && localStorage.getItem(k) !== (v === null ? null : raw(v))));
     if (d.rev !== rev) log(changed, d.rev);
     rev = d.rev;
@@ -92,10 +129,15 @@ async function pull(): Promise<void> {
   }
 }
 
-/** A shared key written here: every other view of this window told at once, as a fader's move shows on every copy of
- *  its rack (user, 2026-12-10: "colour changes needs to be pushed like fader changes": a tape coloured on one
- *  monitor's rack stayed the old colour on the others until the TAP's next word). Batched: one event a turn. */
+/** The shared keys written in this window during this turn, or null. */
 let local: Set<string> | null = null;
+/**
+ * Tells the other views of this window at once that key `k` changed. It sends one STATE_EVENT for each turn.
+ *
+ * Why: a change must show on each copy of a rack at once, as a fader's move does (user, 2026-12-10: "colour changes
+ * needs to be pushed like fader changes"). Before, a tape coloured on one monitor's rack kept the old colour on the
+ * other monitors until the Tap's next reply.
+ */
 function tell(k: string): void {
   if (!local) {
     local = new Set();
@@ -104,7 +146,11 @@ function tell(k: string): void {
   local.add(k);
 }
 
-/** Start: writes of the shared keys become wants, the pipe read twice a second. */
+/**
+ * Starts the client: each write of a shared key becomes a want, and the client reads the pipe each second.
+ *
+ * Why: src/app.ts calls this one time at start (through src/state/statebase.ts).
+ */
 export function startStatebase(): void {
   Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
     setRaw.call(this, k, v);
@@ -114,12 +160,17 @@ export function startStatebase(): void {
     removeRaw.call(this, k);
     if (this === localStorage && !applying && isShared(k)) { want({ [k]: null }); tell(k); }
   };
-  // once a second, read from the page's flow (no request of its own while the flow carries it); hidden: every 10 s
+  // Read the pipe each second. While the page is hidden, read it each 10 s.
   void pull();
   window.setInterval(() => { if (!document.hidden || Date.now() % 10_000 < 1000) void pull(); }, 1000);
 }
 
-/** `cb` on a change to a key `test` picks (from the statebase, another window or machine) */
+/**
+ * Calls `cb` when a key that `test` picks changes (from the statebase, another window or another machine).
+ *
+ * Why: a view that shows shared keys (the tapes, the placement, the names) must draw again after a change.
+ * It returns true, so that a caller can use it in a field initializer.
+ */
 export function onState(test: (k: string) => boolean, cb: () => void): true {
   window.addEventListener(STATE_EVENT, (e) => { if ((e as CustomEvent).detail.keys.some(test)) cb(); });
   return true;

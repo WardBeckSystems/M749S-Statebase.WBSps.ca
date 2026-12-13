@@ -101,12 +101,18 @@ fn device(b: &Base) -> wbs_plugin::Device {
     }
 }
 
-/// Applies a want to the shared pipe. On a change, it rings the bell and saves statebase.json.
+/// Applies a want to the shared pipe. On a change, it rings the bell, saves statebase.json and puts each changed key
+/// into the Tap's change log (REWINDLE: `state/<key>`, old, new, the client of the POST).
 ///
 /// Why: `POST /api/statebase` (plugin.rs). A failed save writes a warning to the log and keeps the change in memory.
+/// The change log makes a name or a pick undoable (XTM #63).
 pub fn want(d: &Map<String, Value>) -> Value {
     let mut b = base().lock().unwrap_or_else(|e| e.into_inner());
-    if b.want(d) {
+    let changes = b.want_changes(d);
+    for (k, old, new) in &changes {
+        wbs_plugin::rewindle::record_state(k, old, new);
+    }
+    if !changes.is_empty() {
         bell().notify_all();
         if let Err(e) = std::fs::write(file(), serde_json::to_string_pretty(&b.values()).unwrap_or_default()) {
             wbs_log::warn("statebase", &format!("could not save {}: {e}", file().display()));

@@ -43,6 +43,14 @@ impl Base {
     /// gets no revision, so that the clients do not draw again.
     /// Keys that are empty or longer than 200 bytes are ignored.
     pub fn want(&mut self, d: &Map<String, Value>) -> bool {
+        !self.want_changes(d).is_empty()
+    }
+    /// The want, giving each changed key with its old and new value (`Null`: no key).
+    ///
+    /// Why: lib.rs puts each change into the Tap's change log (REWINDLE, XTM #63), so that a renamed tape or a moved
+    /// placement is undoable too.
+    pub fn want_changes(&mut self, d: &Map<String, Value>) -> Vec<(String, Value, Value)> {
+        let mut out = Vec::new();
         let mut changed = false;
         for (k, v) in d {
             if k.is_empty() || k.len() > 200 {
@@ -56,9 +64,10 @@ impl Base {
                 self.rev += 1;
                 changed = true;
             }
-            self.keys.insert(k.clone(), Entry { value: v.clone(), rev: self.rev });
+            let old = self.keys.insert(k.clone(), Entry { value: v.clone(), rev: self.rev }).map(|e| e.value).unwrap_or(Value::Null);
+            out.push((k.clone(), old, v.clone()));
         }
-        changed
+        out
     }
     /// Gives what is kept: the keys that have a value.
     ///
@@ -91,5 +100,7 @@ mod tests {
         assert!(b.get(0)["values"].get("xtm.faders.tapes").is_none(), "and is not in what is");
         assert_eq!(b.get(b.rev())["values"].as_object().unwrap().len(), 0, "nothing after the last");
         assert!(!b.values().contains_key("xtm.faders.tapes"));
+        let ch = b.want_changes(&w(r#"{"xtm.placement.v1": "golf", "new.key": 1}"#));
+        assert_eq!(ch, vec![("xtm.placement.v1".to_string(), json!("tennis"), json!("golf")), ("new.key".to_string(), Value::Null, json!(1))]);
     }
 }

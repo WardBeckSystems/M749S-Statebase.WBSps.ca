@@ -12,9 +12,11 @@ struct Statebase;
 
 impl Plugin for Statebase {
     wbs_plugin::endpoints!();
+    /// Gives the plugin's name, "statebase". Why: the host lists and logs the plugin by this name.
     fn name(&self) -> &'static str {
         "statebase"
     }
+    /// Gives the store as one device. Why: GET /api/plugins lists it.
     fn devices(&self) -> Vec<wbs_plugin::Device> {
         crate::devices()
     }

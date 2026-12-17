@@ -1,5 +1,11 @@
 # M749S STATE-A-BASE: the console's one copy of names and picks
 
+<!-- made:top -->
+| Module | What it does | Live module | Archive document | Core code |
+|---|---|---|---|---|
+| **M749S State-a-Base** | ONE COPY OF THE NAMES AND PICKS | [#statebase](https://xtm.wbsps.ca/#statebase) | new; from [M749](https://github.com/WardBeckSystems/MODULES.COMMUNICATION.M749-Status-Control-and-Memory-Cancel) | [wbs-statebase](https://github.com/WardBeckSystems/Statebase.WBSps.ca/tree/main/rust/src) |
+<!-- /made:top -->
+
 Statebase.WBSps.ca is the Ward-Beck module that only handles state. What the user names and picks lives one time,
 here. Each window and each machine on one Tap sees the same copy.
 
@@ -25,6 +31,29 @@ These keys from the XTM are in the statebase today (`SHARED` in `web/statebase.t
 
 The Tap keeps the values in `statebase.json` beside its log. Thus a `.WBS` console file carries them.
 
+## Front
+
+<!-- made:front -->
+<img src="docs/front.png" alt="The front of the M749S State-a-Base" height="560">
+<!-- /made:front -->
+
+## In its bucket
+
+<!-- made:bucket -->
+<img src="docs/bucket.png" alt="The whole bucket: STATEBASE in the XTM" width="100%">
+<!-- /made:bucket -->
+
+## How to use
+
+<!-- made:use -->
+Open the XTM at [#statebase](https://xtm.wbsps.ca/#statebase). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
+
+1. PICK a second window on the same Tap.
+2. TYPE a name on any tape there.
+3. WATCH REV count up by one.
+4. WATCH the new change come on top.
+<!-- /made:use -->
+
 ## Controls
 
 The M749S is four modules wide. It has no keys.
@@ -38,7 +67,30 @@ The M749S is four modules wide. It has no keys.
 Without the Tap, the XTM uses the browser's own copy, as before. When the Tap comes, the Tap's copy wins, and the
 browser gives the Tap each key that only the browser has.
 
+## Ins and outs
+
+<!-- made:io -->
+In: data only, no audio; out: data only, no audio.
+<!-- /made:io -->
+
 ## API
+
+<!-- made:api -->
+The Tap answers on `http://localhost:8467`. The answers below are from a Tap with no settings, cut where "…" stands. Send a body with `curl -s localhost:8467/<route> -d '<body>'`.
+
+**`GET /api/statebase`**
+
+```json
+{ "rev": 2, "values": { "microcom.venues": [] } }
+```
+
+**`POST /api/statebase`**
+
+```jsonc
+{"demo.note":"HELLO"}
+   → { "rev": 3 }
+```
+<!-- /made:api -->
 
 ```
 GET  /api/statebase                    {rev, values: {key: value}}            everything
@@ -50,6 +102,107 @@ POST /api/statebase                    {key: value | null, …}  (the want)  →
 - One want gets one revision. A want that changes nothing gets no revision.
 - The Tap ignores a key that is empty or longer than 200 bytes.
 - `GET /api/plugins` lists one device: `store` (kind `state-store`), with `rev`, `keys` and `file`.
+
+## Hooks and handles
+
+<!-- made:hooks -->
+### DSP and engine
+
+Crate [`wbs-statebase`](https://github.com/WardBeckSystems/Statebase.WBSps.ca/tree/main/rust/src)
+
+| Public item | What it does |
+|---|---|
+| `struct Base` | The pipe: each key with its value and revision, and the last revision. |
+| `fn new(values: Map<String, Value>) -> Base` (`Base`) | Makes a pipe from saved values, all at revision 1. |
+| `fn get(&self, since: u64) -> Value` (`Base`) | Gives what is: everything (`since` = 0), or the changes after `since` (a gone key as `null`). |
+| `fn want(&mut self, d: &Map<String, Value>) -> bool` (`Base`) | Sets each key (`null`: removes it). |
+| `fn want_changes(&mut self, d: &Map<String, Value>) -> Vec<(String, Value, Value)>` (`Base`) | The want, giving each changed key with its old and new value (`Null`: no key). |
+| `fn values(&self) -> Map<String, Value>` (`Base`) | Gives what is kept: the keys that have a value. |
+| `fn rev(&self) -> u64` (`Base`) | Gives the last revision. |
+| `fn plug()` | Registers the statebase with the host. |
+| `fn get(since: u64) -> Value` | Gives what is, or the changes after `since`, at once. |
+| `fn get_wait(since: u64, wait_ms: u64) -> Value` | Gives the changes after `since` as soon as a change comes, or nothing after `wait_ms` (max. 30 s). |
+| `fn devices() -> Vec<wbs_plugin::Device>` | Gives the store as a device: one statebase, its revision and the number of keys that it holds. |
+| `fn want(d: &Map<String, Value>) -> Value` | Applies a want to the shared pipe. |
+
+### Face
+
+| Export | File | What it is |
+|---|---|---|
+| `class StatebaseView` | [web/index.ts](web/index.ts) | The STATE-A-BASE module. |
+| `const STATE_EVENT` | [web/statebase.ts](web/statebase.ts) | The window event for a change of shared keys (`detail.keys`). |
+| `const isShared` | [web/statebase.ts](web/statebase.ts) | Tells if key `k` is a shared key. |
+| `const statebase` | [web/statebase.ts](web/statebase.ts) | The state that the face shows: the revision, the Tap's state, the pipe and the keys. |
+| `startStatebase()` | [web/statebase.ts](web/statebase.ts) | Starts the client: each write of a shared key becomes a want, and the client reads the pipe each second. |
+| `onState(test, cb)` | [web/statebase.ts](web/statebase.ts) | Calls `cb` when a key that `test` picks changes (from the statebase, another window or another machine). |
+
+`data-*` handles (the code looks for them): `data-sb`, `data-sb-row`.
+<!-- /made:hooks -->
+
+## Build with it
+
+<!-- made:build -->
+The crate `wbs-statebase` is a member of the workspace of the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap), where this repo is `modules/Statebase.WBSps.ca`. It builds there, not alone. Another crate of the workspace uses it with:
+
+```toml
+[dependencies]
+wbs-statebase = { path = "../../Statebase.WBSps.ca/rust" }
+```
+
+The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
+
+```rust
+//! The pipe alone, with no Tap and no file: a want goes in, and the changes come out.
+
+use serde_json::{json, Map};
+use wbs_statebase::Base;
+
+fn main() {
+    let mut pipe = Base::new(Map::new());
+    let seen = pipe.rev();
+    pipe.want(json!({"tape.1": "HOST", "tape.2": "GUEST"}).as_object().unwrap());
+    pipe.want(json!({"tape.2": null}).as_object().unwrap());
+    // What changed after the revision that this client saw: tape.2 is gone.
+    let news = pipe.get(seen);
+    assert_eq!(news, json!({"rev": 3, "values": {"tape.1": "HOST", "tape.2": null}}));
+    println!("{news}");
+}
+```
+
+Build and test:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
+cargo test -p wbs-statebase
+cargo run -p wbs-statebase --example use_it
+
+# the face, in the XTM
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm install && npx vite
+```
+<!-- /made:build -->
+
+## Reuse it
+
+<!-- made:reuse -->
+- **As a Tap plugin**: `wbs-statebase` plugs into the Audio Tap. Put it in the dependencies of `host/`; the host finds its `plug()`. Leave it out, and the Tap runs without it.
+- **As a face**: the XTM mounts this repo as `Statebase.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
+
+  ```ts
+  mountLazy(statebaseStageEl, () => import('../Statebase.WBSps.ca/web'), (m, el) => new m.StatebaseView(el).build());
+  ```
+- **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
+<!-- /made:reuse -->
+
+## Test
+
+<!-- made:test -->
+The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
+
+```sh
+node tools/module-test.mjs Statebase.WBSps.ca
+```
+<!-- /made:test -->
 
 ## Files
 

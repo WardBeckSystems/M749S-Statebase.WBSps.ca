@@ -11,11 +11,10 @@
       "engine": { "plugin": "statebase", "device": "store" },
       "io": { "in": "data", "out": "data" },
       "guide": [
-        "OPEN a second window on the same Tap.",
-        "CHANGE a name on any tape there.",
+        "PICK a second window on the same Tap.",
+        "TYPE a name on any tape there.",
         "WATCH REV count up by one.",
-        "WATCH the new change come on top.",
-        "POINT at its line to read it all."
+        "WATCH the new change come on top."
       ]
     }
   ]

@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * STATE-A-BASE: the face of the statebase. It is one module, four modules wide, in TIMING → STATE-A-BASE
+ * M749S STATE-A-BASE: the face of the statebase. It is one module, four modules wide, in TIMING → STATE-A-BASE
  * (it was in SCIENCE).
  *
  * Why: the user asked for a module that shows the state (user, 2026-12-09: "i would like a modules that just handles
@@ -41,11 +41,11 @@ export class StatebaseView {
   /** Writes the module into the element and starts the draw loop. Why: src/app.ts calls it one time at start. */
   build(): this {
     this.el.innerHTML = `<div class="wbs-bay sb-bay">
-      <section class="wbs-mod sb-mod" aria-label="STATE-A-BASE: the console's one copy of names and picks">
-        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>STATE-A-BASE</span></div>
+      <section class="wbs-mod sb-mod" aria-label="M749S STATE-A-BASE: the console's one copy of names and picks">
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M749S</span></div>
         <div class="sb-head"><span class="sb-lbl">REV</span><span class="sb-rev" data-sb="rev"></span><span class="sb-lbl">KEYS</span><span class="sb-rev" data-sb="keys"></span></div>
         <div class="sb-pipe">${Array.from({ length: ROWS }, (_, i) => `<div class="sb-row" data-sb-row="${i}"><span class="sb-n"></span><span class="sb-k"></span></div>`).join('')}</div>
-        <div class="wbs-mod-does">STATEBASE</div>
+        <div class="wbs-mod-does">STATE-A-BASE</div>
       </section></div>`;
     shownFrames(this.el, () => this.paint());
     return this;

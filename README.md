@@ -1,9 +1,10 @@
-# STATE-A-BASE: the console's one copy of names and picks
+# M749S STATE-A-BASE: the console's one copy of names and picks
 
 Statebase.WBSps.ca is the Ward-Beck module that only handles state. What the user names and picks lives one time,
 here. Each window and each machine on one Tap sees the same copy.
 
-- The XTM shows it under **TIMING → STATE-A-BASE**.
+- The XTM shows it under **CAPTURE → STATE-A-BASE**.
+- The number comes from the M749 Status Control and Memory Cancel module of the archive. S is for state.
 - The Ward-Beck Audio Tap runs it (`/api/statebase`, crate `wbs-statebase`).
 - The user asked for it (user, 2026-12-09: "the channel names and selected placement should be only 1 copy on the
   state a base", "the want and get", "i would like a modules that just handles the state the pipe growing thing...
@@ -26,7 +27,7 @@ The Tap keeps the values in `statebase.json` beside its log. Thus a `.WBS` conso
 
 ## Controls
 
-The STATE-A-BASE module is four modules wide. It has no keys.
+The M749S is four modules wide. It has no keys.
 
 | Control | What it does |
 |---|---|
@@ -61,6 +62,8 @@ POST /api/statebase                    {key: value | null, …}  (the want)  →
 | `web/statebase.ts` | The XTM's client: shared keys in localStorage become wants; the pipe comes back into each window |
 | `web/index.ts` | The face: the STATE-A-BASE module |
 | `web/statebase.css` | The face's styles |
+| `rust/examples/use_it.rs` | The pipe alone, with no Tap: a want, then a get |
+| `module.json` | The card of this module, for its board and its README |
 | `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
 | `.github/workflows/links.yml` | The weekly link check |
 

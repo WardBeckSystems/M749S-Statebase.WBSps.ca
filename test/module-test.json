@@ -1,6 +1,6 @@
 {
   "views": [
-    {"view": "statebase", "minModules": 1, "models": ["STATE-A-BASE"], "selectors": {".sb-row": 1}}
+    {"view": "statebase", "minModules": 1, "models": ["M749S"], "selectors": {".sb-row": 1}}
   ],
   "rust": {"crates": ["wbs-statebase"]},
   "api": [

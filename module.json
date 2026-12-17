@@ -1,0 +1,22 @@
+{
+  "modules": [
+    {
+      "model": "M749S",
+      "name": "State-a-Base",
+      "does": "ONE COPY OF THE NAMES AND PICKS",
+      "view": "statebase",
+      "archive": null,
+      "from": "M749",
+      "core": { "repo": "WardBeckSystems/Statebase.WBSps.ca", "path": "rust/src", "crate": "wbs-statebase" },
+      "engine": { "plugin": "statebase", "device": "store" },
+      "io": { "in": "data", "out": "data" },
+      "guide": [
+        "OPEN a second window on the same Tap.",
+        "CHANGE a name on any tape there.",
+        "WATCH REV count up by one.",
+        "WATCH the new change come on top.",
+        "POINT at its line to read it all."
+      ]
+    }
+  ]
+}

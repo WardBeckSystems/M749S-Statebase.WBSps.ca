@@ -56,7 +56,7 @@ Hold the model number M749S for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#statebase](https://xtm.wbsps.ca/#statebase). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-1. PICK a second window on the same Tap.
+1. TYPE this page's address in a second tab.
 2. TYPE a name on any tape there.
 3. WATCH REV count up by one.
 4. WATCH the new change come on top.

@@ -11,7 +11,7 @@
       "engine": { "plugin": "statebase", "device": "store" },
       "io": { "in": "data", "out": "data" },
       "guide": [
-        "PICK a second window on the same Tap.",
+        "TYPE this page's address in a second tab.",
         "TYPE a name on any tape there.",
         "WATCH REV count up by one.",
         "WATCH the new change come on top."

@@ -3,7 +3,7 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M749S State-a-Base** | ONE COPY OF THE NAMES AND PICKS | [#statebase](https://xtm.wbsps.ca/#statebase) | new; from [M749](https://github.com/WardBeckSystems/MODULES.COMMUNICATION.M749-Status-Control-and-Memory-Cancel) | [wbs-statebase](https://github.com/WardBeckSystems/Statebase.WBSps.ca/tree/main/rust/src) |
+| **M749S State-a-Base** | ONE COPY OF THE NAMES AND PICKS | [#statebase](https://xtm.wbsps.ca/#statebase) | new; from [M749](https://github.com/WardBeckSystems/MODULES.COMMUNICATION.M749-Status-Control-and-Memory-Cancel) | [wbs-statebase](https://github.com/WardBeckSystems/M749S-Statebase.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 Statebase.WBSps.ca is the Ward-Beck module that only handles state. What the user names and picks lives one time,
@@ -116,7 +116,7 @@ POST /api/statebase                    {key: value | null, …}  (the want)  →
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-statebase`](https://github.com/WardBeckSystems/Statebase.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-statebase`](https://github.com/WardBeckSystems/M749S-Statebase.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|

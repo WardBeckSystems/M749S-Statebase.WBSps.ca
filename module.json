@@ -7,7 +7,7 @@
       "view": "statebase",
       "archive": null,
       "from": "M749",
-      "core": { "repo": "WardBeckSystems/Statebase.WBSps.ca", "path": "rust/src", "crate": "wbs-statebase" },
+      "core": { "repo": "WardBeckSystems/M749S-Statebase.WBSps.ca", "path": "rust/src", "crate": "wbs-statebase" },
       "engine": { "plugin": "statebase", "device": "store" },
       "io": { "in": "data", "out": "data" },
       "guide": [

@@ -20,12 +20,12 @@ import { statebase } from './statebase';
 /** The number of pipe rows on the screen. */
 const ROWS = 10;
 /** The number of characters in a row's key and value. */
-const COLS = 28;
+const COLUMNS = 28;
 
-/** Gives a value as short text (max. 40 characters; `null` is "— gone"). Why: a row has space for one short line. */
-const short = (v: unknown): string => {
-  const t = v === null ? '— gone' : typeof v === 'string' ? v : JSON.stringify(v);
-  return t.length > 40 ? `${t.slice(0, 39)}…` : t;
+/** Gives a value as short text (at most 40 characters; `null` is "— gone"). Why: a row has space for one short line. */
+const short = (value: unknown): string => {
+  const text = value === null ? '— gone' : typeof value === 'string' ? value : JSON.stringify(value);
+  return text.length > 40 ? `${text.slice(0, 39)}…` : text;
 };
 
 /**
@@ -36,18 +36,18 @@ const short = (v: unknown): string => {
 export class StatebaseView {
   /** The last state drawn: the revision, or −2 for NO TAP. −1 before the first draw. */
   private seen = -1;
-  constructor(private el: HTMLElement) {}
+  constructor(private element: HTMLElement) {}
 
   /** Writes the module into the element and starts the draw loop. Why: src/app.ts calls it one time at start. */
   build(): this {
-    this.el.innerHTML = `<div class="wbs-bay sb-bay">
+    this.element.innerHTML = `<div class="wbs-bay sb-bay">
       <section class="wbs-mod sb-mod" aria-label="M749S STATE-A-BASE: the console's one copy of names and picks">
         <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M749S</span></div>
         <div class="sb-head"><span class="sb-lbl">REV</span><span class="sb-rev" data-sb="rev"></span><span class="sb-lbl">KEYS</span><span class="sb-rev" data-sb="keys"></span></div>
-        <div class="sb-pipe">${Array.from({ length: ROWS }, (_, i) => `<div class="sb-row" data-sb-row="${i}"><span class="sb-n"></span><span class="sb-k"></span></div>`).join('')}</div>
+        <div class="sb-pipe">${Array.from({ length: ROWS }, (_, rowIndex) => `<div class="sb-row" data-sb-row="${rowIndex}"><span class="sb-n"></span><span class="sb-k"></span></div>`).join('')}</div>
         <div class="wbs-mod-does">STATE-A-BASE</div>
       </section></div>`;
-    shownFrames(this.el, () => this.paint());
+    shownFrames(this.element, () => this.paint());
     return this;
   }
 
@@ -61,13 +61,13 @@ export class StatebaseView {
     const key = statebase.online ? statebase.rev : -2;
     if (key === this.seen) return;
     this.seen = key;
-    setDotName(this.el.querySelector('[data-sb="rev"]'), statebase.online ? String(statebase.rev) : 'NO TAP', 8, statebase.online ? 'red' : 'yellow');
-    setDotName(this.el.querySelector('[data-sb="keys"]'), String(statebase.keys().length), 4);
-    this.el.querySelectorAll<HTMLElement>('[data-sb-row]').forEach((r) => {
-      const p = statebase.pipe[+r.dataset.sbRow!];
-      setDotName(r.querySelector('.sb-n'), p ? String(p.rev) : '', 5, 'yellow');
-      setDotName(r.querySelector('.sb-k'), p ? `${p.key} ${short(p.value)}` : '', COLS);
-      r.title = p ? `${p.key} = ${p.value === null ? '(gone)' : JSON.stringify(p.value)} · rev ${p.rev} · ${new Date(p.at).toLocaleTimeString()}` : '';
+    setDotName(this.element.querySelector('[data-sb="rev"]'), statebase.online ? String(statebase.rev) : 'NO TAP', 8, statebase.online ? 'red' : 'yellow');
+    setDotName(this.element.querySelector('[data-sb="keys"]'), String(statebase.keys().length), 4);
+    this.element.querySelectorAll<HTMLElement>('[data-sb-row]').forEach((rowElement) => {
+      const pipeRow = statebase.pipe[+rowElement.dataset.sbRow!];
+      setDotName(rowElement.querySelector('.sb-n'), pipeRow ? String(pipeRow.rev) : '', 5, 'yellow');
+      setDotName(rowElement.querySelector('.sb-k'), pipeRow ? `${pipeRow.key} ${short(pipeRow.value)}` : '', COLUMNS);
+      rowElement.title = pipeRow ? `${pipeRow.key} = ${pipeRow.value === null ? '(gone)' : JSON.stringify(pipeRow.value)} · rev ${pipeRow.rev} · ${new Date(pipeRow.at).toLocaleTimeString()}` : '';
     });
   }
 }

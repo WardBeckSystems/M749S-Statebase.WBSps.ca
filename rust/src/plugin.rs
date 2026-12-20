@@ -20,7 +20,7 @@ impl Plugin for Statebase {
     fn devices(&self) -> Vec<wbs_plugin::Device> {
         crate::devices()
     }
-    /// `GET /api/statebase`: what is, or the pipe after `since`. With `wait` (ms), a long poll.
+    /// `GET /api/statebase`: what is, or the pipe after `since`. With `wait` (milliseconds), a long poll.
     fn get(&self, path: &str, query: &str) -> Option<RouteResult> {
         (path == "/api/statebase").then(|| {
             let since = qs_int(query, "since", 0)?.max(0) as u64;
@@ -28,9 +28,9 @@ impl Plugin for Statebase {
             Ok(json_reply(&if wait > 0 { crate::get_wait(since, wait) } else { crate::get(since) }))
         })
     }
-    /// `POST /api/statebase`: a want (a JSON object of keys to values).
+    /// `POST /api/statebase`: a want (a JSON (JavaScript Object Notation) object of keys to values).
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/statebase").then(|| loads_obj(body).map(|d| json_reply(&crate::want(&d))))
+        (path == "/api/statebase").then(|| loads_obj(body).map(|wanted| json_reply(&crate::want(&wanted))))
     }
 }
 

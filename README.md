@@ -9,7 +9,7 @@
 Statebase.WBSps.ca is the Ward-Beck module that only handles state. What the user names and picks lives one time,
 here. Each window and each machine on one Tap sees the same copy.
 
-- The XTM shows it under **CAPTURE → STATE-A-BASE**.
+- The XTM shows it under **RECORDING → STATE-A-BASE**.
 - The number comes from the M749 Status Control and Memory Cancel module of the archive. S is for state.
 - The Ward-Beck Audio Tap runs it (`/api/statebase`, crate `wbs-statebase`).
 - The user asked for it (user, 2026-12-09: "the channel names and selected placement should be only 1 copy on the
@@ -28,6 +28,12 @@ These keys from the XTM are in the statebase today (`SHARED` in `web/statebase.t
 - Each masking tape: text, colour, ink (`*.tapes`, `*.tapecols`, `*.tapeink`).
 - Each position name (`*.names`).
 - The router's fall-backs and receiver picks (`wr.fallback`, `wr.rowRx`).
+- The field picked in SPORTS and PLACES (`xtm.sports.pick`, `xtm.places.pick`).
+- The INTERCOM key assignments (`xtm.coms.keys`).
+- The times of the POOL MANAGER (`xtm.pool.seen`, `xtm.pool.touched`).
+
+The client sends a want when the XTM writes one of these keys. It reads `?since=1` each second (each 10 s while the
+page is hidden).
 
 The Tap keeps the values in `statebase.json` beside its log. Thus a `.WBS` console file carries them.
 
@@ -123,15 +129,15 @@ Crate [`wbs-statebase`](https://github.com/WardBeckSystems/M749S-Statebase.WBSps
 | `struct Base` | The pipe: each key with its value and revision, and the last revision. |
 | `fn new(values: Map<String, Value>) -> Base` (`Base`) | Makes a pipe from saved values, all at revision 1. |
 | `fn get(&self, since: u64) -> Value` (`Base`) | Gives what is: everything (`since` = 0), or the changes after `since` (a gone key as `null`). |
-| `fn want(&mut self, d: &Map<String, Value>) -> bool` (`Base`) | Sets each key (`null`: removes it). |
-| `fn want_changes(&mut self, d: &Map<String, Value>) -> Vec<(String, Value, Value)>` (`Base`) | The want, giving each changed key with its old and new value (`Null`: no key). |
+| `fn want(&mut self, wanted: &Map<String, Value>) -> bool` (`Base`) | Sets each key (`null`: removes it). |
+| `fn want_changes(&mut self, wanted: &Map<String, Value>) -> Vec<(String, Value, Value)>` (`Base`) | The want, giving each changed key with its old and new value (`Null`: no key). |
 | `fn values(&self) -> Map<String, Value>` (`Base`) | Gives what is kept: the keys that have a value. |
 | `fn rev(&self) -> u64` (`Base`) | Gives the last revision. |
 | `fn plug()` | Registers the statebase with the host. |
 | `fn get(since: u64) -> Value` | Gives what is, or the changes after `since`, at once. |
-| `fn get_wait(since: u64, wait_ms: u64) -> Value` | Gives the changes after `since` as soon as a change comes, or nothing after `wait_ms` (max. 30 s). |
+| `fn get_wait(since: u64, wait_milliseconds: u64) -> Value` | Gives the changes after `since` as soon as a change comes, or nothing after `wait_milliseconds` (at most 30 seconds). |
 | `fn devices() -> Vec<wbs_plugin::Device>` | Gives the store as a device: one statebase, its revision and the number of keys that it holds. |
-| `fn want(d: &Map<String, Value>) -> Value` | Applies a want to the shared pipe. |
+| `fn want(wanted: &Map<String, Value>) -> Value` | Applies a want to the shared pipe. |
 
 ### Face
 
@@ -139,10 +145,10 @@ Crate [`wbs-statebase`](https://github.com/WardBeckSystems/M749S-Statebase.WBSps
 |---|---|---|
 | `class StatebaseView` | [web/index.ts](web/index.ts) | The STATE-A-BASE module. |
 | `const STATE_EVENT` | [web/statebase.ts](web/statebase.ts) | The window event for a change of shared keys (`detail.keys`). |
-| `const isShared` | [web/statebase.ts](web/statebase.ts) | Tells if key `k` is a shared key. |
+| `const isShared` | [web/statebase.ts](web/statebase.ts) | Tells if key `key` is a shared key. |
 | `const statebase` | [web/statebase.ts](web/statebase.ts) | The state that the face shows: the revision, the Tap's state, the pipe and the keys. |
 | `startStatebase()` | [web/statebase.ts](web/statebase.ts) | Starts the client: each write of a shared key becomes a want, and the client reads the pipe each second. |
-| `onState(test, cb)` | [web/statebase.ts](web/statebase.ts) | Calls `cb` when a key that `test` picks changes (from the statebase, another window or another machine). |
+| `onState(test, callback)` | [web/statebase.ts](web/statebase.ts) | Calls `callback` when a key that `test` picks changes (from the statebase, another window or another machine). |
 
 `data-*` handles (the code looks for them): `data-sb`, `data-sb-row`.
 <!-- /made:hooks -->
@@ -197,7 +203,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Statebase.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(statebaseStageEl, () => import('../Statebase.WBSps.ca/web'), (m, el) => new m.StatebaseView(el).build());
+  mountLazy(statebaseStageElement, () => import('../Statebase.WBSps.ca/web'), (loaded, element) => new loaded.StatebaseView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -211,6 +217,37 @@ The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
 node tools/module-test.mjs Statebase.WBSps.ca
 ```
 <!-- /made:test -->
+
+## Install
+
+The plugin is part of the Ward-Beck Audio Tap. To install the Tap, obey its
+[Quick Start](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#-quick-start).
+The full Tap includes this plugin.
+
+To use a change, commit it here, move the submodule pointer `modules/Statebase.WBSps.ca` in the Tap, and build the
+Tap (`linux/install.sh` on Linux).
+
+The face is part of the XTM. At [xtm.wbsps.ca](https://xtm.wbsps.ca) you install nothing.
+To make a local build, run these commands in a clone of the XTM with its submodules:
+
+```sh
+npm install
+npm run build
+npm run preview
+```
+
+To publish a change:
+
+1. Commit the change in this repository.
+2. Move the submodule pointer in the XTM.
+3. The owner of the site runs `deploy.sh` in the XTM.
+
+## MIDI 2.0
+
+MIDI (Musical Instrument Digital Interface) 2.0 profile: [midi/README.md](midi/README.md) and
+[midi/profile.json](midi/profile.json). The profile is a **draft**. It is not registered with the MIDI Association.
+The plugin publishes no parameters. The profile gives only the identity, in bucket CONTROL (`7D 00 00 13 01`).
+`tools/midi2_profiles.py` in the WBSps.ca workspace writes the two files. Do not edit them by hand.
 
 ## Files
 

@@ -272,6 +272,14 @@ The repo is mounted in two places:
 - In the Ward-Beck Audio Tap as `modules/Statebase.WBSps.ca` (the Rust crate).
 - In the XTM as `Statebase.WBSps.ca/` (the face and the client).
 
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```
+
 ## Licence
 
 Licensed under the Apache License 2.0 (see LICENSE and NOTICE). © 2016 Tony Kuzub, contributor and maintainer

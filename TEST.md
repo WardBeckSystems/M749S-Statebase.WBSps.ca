@@ -43,3 +43,11 @@ Last test by hand: not recorded.
 
 [.github/workflows/links.yml](.github/workflows/links.yml) checks each Markdown link on each push, on each pull
 request and each week. It sends two requests at a time. A 429 reply counts as a pass.
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+```

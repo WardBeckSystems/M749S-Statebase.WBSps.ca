@@ -1,0 +1,112 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "M749S",
+   "title": "State-a-Base",
+   "plugin": "statebase",
+   "source": [
+    "rust/src/base.rs",
+    "rust/src/lib.rs",
+    "rust/src/plugin.rs",
+    "web/statebase.ts",
+    "web/index.ts",
+    "module.json"
+   ],
+   "blocks": [
+    {
+     "id": "write",
+     "label": "CLIENT WRITE",
+     "role": "input",
+     "does": "a window's write of a shared localStorage key: tapes, names, placement, picks"
+    },
+    {
+     "id": "want",
+     "label": "POST /api/statebase",
+     "role": "processor",
+     "does": "a want: a JSON object of keys to values, null removes a key"
+    },
+    {
+     "id": "compare",
+     "label": "COMPARE",
+     "role": "switch",
+     "does": "keys empty or over 200 bytes ignored; an unchanged value gets no revision"
+    },
+    {
+     "id": "pipe",
+     "label": "REVISIONED MAP",
+     "role": "store",
+     "does": "one shared copy in memory; one revision per want that changes anything"
+    },
+    {
+     "id": "file",
+     "label": "STATEBASE FILE",
+     "role": "store",
+     "does": "statebase.json beside the log, written on each change and read at start"
+    },
+    {
+     "id": "rewind",
+     "label": "CHANGE LOG",
+     "role": "output",
+     "does": "each changed key with its old and new value goes to REWINDLE as state/key"
+    },
+    {
+     "id": "read",
+     "label": "GET /api/statebase",
+     "role": "processor",
+     "does": "everything, or the changes since a revision; wait holds the reply up to 30 s"
+    },
+    {
+     "id": "client",
+     "label": "WINDOW COPY",
+     "role": "processor",
+     "does": "reads each 1 s (10 s while hidden) and writes changes into localStorage"
+    },
+    {
+     "id": "face",
+     "label": "PIPE FACE",
+     "role": "output",
+     "does": "REV, KEYS and the newest 10 rows of at most 64 kept"
+    }
+   ],
+   "connections": [
+    [
+     "write",
+     "want"
+    ],
+    [
+     "want",
+     "compare"
+    ],
+    [
+     "compare",
+     "pipe"
+    ],
+    [
+     "pipe",
+     "file"
+    ],
+    [
+     "file",
+     "pipe"
+    ],
+    [
+     "pipe",
+     "rewind"
+    ],
+    [
+     "pipe",
+     "read"
+    ],
+    [
+     "read",
+     "client"
+    ],
+    [
+     "client",
+     "face"
+    ]
+   ]
+  }
+ ]
+}

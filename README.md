@@ -1,5 +1,36 @@
 # M749S STATE-A-BASE: the console's one copy of names and picks
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M749S State-a-Base
+
+```mermaid
+flowchart LR
+    M749S__write(["CLIENT WRITE"])
+    M749S__want["POST /api/statebase"]
+    M749S__compare{{"COMPARE"}}
+    M749S__pipe[("REVISIONED MAP")]
+    M749S__file[("STATEBASE FILE")]
+    M749S__rewind(["CHANGE LOG"])
+    M749S__read["GET /api/statebase"]
+    M749S__client["WINDOW COPY"]
+    M749S__face(["PIPE FACE"])
+    M749S__write --> M749S__want
+    M749S__want --> M749S__compare
+    M749S__compare --> M749S__pipe
+    M749S__pipe --> M749S__file
+    M749S__file --> M749S__pipe
+    M749S__pipe --> M749S__rewind
+    M749S__pipe --> M749S__read
+    M749S__read --> M749S__client
+    M749S__client --> M749S__face
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

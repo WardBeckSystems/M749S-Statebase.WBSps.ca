@@ -30,9 +30,113 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
-      "parameters": []
+      "parameters": [],
+      "blocks": [
+        {
+          "name": "M749S/write",
+          "label": "CLIENT WRITE",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M749S/want",
+          "label": "POST /api/statebase",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M749S/compare",
+          "label": "COMPARE",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M749S/pipe",
+          "label": "REVISIONED MAP",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M749S/file",
+          "label": "STATEBASE FILE",
+          "role": "store",
+          "parameters": []
+        },
+        {
+          "name": "M749S/rewind",
+          "label": "CHANGE LOG",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "M749S/read",
+          "label": "GET /api/statebase",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M749S/client",
+          "label": "WINDOW COPY",
+          "role": "processor",
+          "parameters": []
+        },
+        {
+          "name": "M749S/face",
+          "label": "PIPE FACE",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M749S/write",
+          "destination": "M749S/want",
+          "control": false
+        },
+        {
+          "source": "M749S/want",
+          "destination": "M749S/compare",
+          "control": false
+        },
+        {
+          "source": "M749S/compare",
+          "destination": "M749S/pipe",
+          "control": false
+        },
+        {
+          "source": "M749S/pipe",
+          "destination": "M749S/file",
+          "control": false
+        },
+        {
+          "source": "M749S/file",
+          "destination": "M749S/pipe",
+          "control": false
+        },
+        {
+          "source": "M749S/pipe",
+          "destination": "M749S/rewind",
+          "control": false
+        },
+        {
+          "source": "M749S/pipe",
+          "destination": "M749S/read",
+          "control": false
+        },
+        {
+          "source": "M749S/read",
+          "destination": "M749S/client",
+          "control": false
+        },
+        {
+          "source": "M749S/client",
+          "destination": "M749S/face",
+          "control": false
+        }
+      ]
     }
   ]
 }

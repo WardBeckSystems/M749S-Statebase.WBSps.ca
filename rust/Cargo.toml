@@ -1,7 +1,7 @@
 [package]
 name = "wbs-statebase"
 description = "STATEBASE: the console's one copy of what the user names and picks; wants in, gets out, a growing pipe of changes"
-version = "26.12.22"
+version = "26.12.30"
 edition = "2021"
 license = "Apache-2.0"
 publish = false

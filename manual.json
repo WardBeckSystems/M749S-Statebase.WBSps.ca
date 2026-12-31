@@ -1,0 +1,34 @@
+{
+  "modules": [
+    {
+      "model": "M749S",
+      "name": "State-a-Base",
+      "purpose": "The M749S shows the one shared memory of the console: names, tapes and picks. Use it to see if a change in one window reaches the others.",
+      "works": "The Audio Tap keeps one copy of what you name and pick, such as tape labels, the placement on the map and the intercom keys. Each window asks for changes each second. When you change a name, the Tap gives the change a new number and sends it to all windows. The module only shows this; it has no keys.",
+      "controls": [
+        {"name": "REV", "does": "Shows the number of the last change, in red. It shows NO TAP in yellow when the Tap does not answer.", "match": ["[data-sb=rev]"]},
+        {"name": "KEYS", "does": "Shows how many shared names and picks this window has.", "match": ["[data-sb=keys]"]},
+        {"name": "Change rows", "does": "Show the last ten changes, the newest at the top: the number, the key and its new value. The words — gone mean that the value was removed. Rest the pointer on a row to read all of it.", "match": [".sb-row"]}
+      ],
+      "tasks": [
+        {
+          "title": "check that two windows share their names",
+          "steps": [
+            "Open the console in two windows.",
+            "Write a new name on a tape in the first window.",
+            "Look at the top row of this module in the second window."
+          ],
+          "result": "The new name stands in the top row, and REV went up."
+        }
+      ],
+      "faults": [
+        {"sign": "REV shows NO TAP.", "cause": "The Audio Tap does not run on this computer.", "remedy": "Start the Ward-Beck Audio Tap. Until then each window keeps its own copy."},
+        {"sign": "A name that you changed without the Tap is gone.", "cause": "When the Tap comes back, its copy wins.", "remedy": "Write the name again while REV shows a number."},
+        {"sign": "You change a setting, but no row comes.", "cause": "This setting belongs to the browser and is not shared.", "remedy": "Set it in each browser, or use the .WBS file of the M748C."}
+      ],
+      "notes": [
+        "A window that is hidden reads the changes each 10 s."
+      ]
+    }
+  ]
+}

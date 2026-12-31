@@ -68,6 +68,50 @@ page is hidden).
 
 The Tap keeps the values in `statebase.json` beside its log. Thus a `.WBS` console file carries them.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M749S State-a-Base
+
+#### What it is for
+
+The M749S shows the one shared memory of the console: names, tapes and picks. Use it to see if a change in one window reaches the others.
+
+#### How it works
+
+The Audio Tap keeps one copy of what you name and pick, such as tape labels, the placement on the map and the intercom keys. Each window asks for changes each second. When you change a name, the Tap gives the change a new number and sends it to all windows. The module only shows this; it has no keys.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **REV** | Shows the number of the last change, in red. It shows NO TAP in yellow when the Tap does not answer. |
+| 2 | **KEYS** | Shows how many shared names and picks this window has. |
+| 3 | **Change rows** | Show the last ten changes, the newest at the top: the number, the key and its new value. The words — gone mean that the value was removed. Rest the pointer on a row to read all of it. |
+
+#### How to check that two windows share their names
+
+1. Open the console in two windows.
+2. Write a new name on a tape in the first window.
+3. Look at the top row of this module in the second window.
+
+**Result:** The new name stands in the top row, and REV went up.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| REV shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. Until then each window keeps its own copy. |
+| A name that you changed without the Tap is gone. | When the Tap comes back, its copy wins. | Write the name again while REV shows a number. |
+| You change a setting, but no row comes. | This setting belongs to the browser and is not shared. | Set it in each browser, or use the .WBS file of the M748C. |
+
+#### Good to know
+
+- A window that is hidden reads the changes each 10 s.
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

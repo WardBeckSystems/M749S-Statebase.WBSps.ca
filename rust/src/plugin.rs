@@ -4,7 +4,7 @@
 //! Why a separate file: the host's plugin contract (wbs-plugin) is one job, apart from the store (lib.rs, base.rs).
 //! The Tap host calls `plug` when it starts.
 
-use wbs_plugin::reply::{loads_obj, qs_int};
+use wbs_plugin::reply::{loads_object, query_integer};
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The STATEBASE plugin. Why: the host routes /api/statebase to the `Plugin` that this type implements.
@@ -23,14 +23,14 @@ impl Plugin for Statebase {
     /// `GET /api/statebase`: what is, or the pipe after `since`. With `wait` (milliseconds), a long poll.
     fn get(&self, path: &str, query: &str) -> Option<RouteResult> {
         (path == "/api/statebase").then(|| {
-            let since = qs_int(query, "since", 0)?.max(0) as u64;
-            let wait = qs_int(query, "wait", 0)?.max(0) as u64;
+            let since = query_integer(query, "since", 0)?.max(0) as u64;
+            let wait = query_integer(query, "wait", 0)?.max(0) as u64;
             Ok(json_reply(&if wait > 0 { crate::get_wait(since, wait) } else { crate::get(since) }))
         })
     }
     /// `POST /api/statebase`: a want (a JSON (JavaScript Object Notation) object of keys to values).
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/statebase").then(|| loads_obj(body).map(|wanted| json_reply(&crate::want(&wanted))))
+        (path == "/api/statebase").then(|| loads_object(body).map(|wanted| json_reply(&crate::want(&wanted))))
     }
 }
 

@@ -8,6 +8,12 @@
 
 use serde_json::{json, Map, Value};
 
+/// The most keys of the pipe, with the removed ones. Why: a client that makes a new key each time must not fill the
+/// memory and statebase.json. The faces use fewer than a hundred.
+pub(crate) const MOST_KEYS: usize = 4096;
+/// The most bytes of one value, as JSON (JavaScript Object Notation) text.
+pub(crate) const LONGEST_VALUE: usize = 1024 * 1024;
+
 /// One key's value (`Null`: the key is gone) and the revision that set it.
 pub(crate) struct Entry {
     pub(crate) value: Value,
@@ -48,7 +54,7 @@ impl Base {
     /// The want, giving each changed key with its old and new value (`Null`: no key).
     ///
     /// Why: lib.rs puts each change into the Tap's change log (REWINDLE, XTM (Ward-Beck XTM console) #63), so that a renamed tape or a moved
-    /// placement is undoable too.
+    /// placement is undoable too. A new key over `MOST_KEYS` and a value over `LONGEST_VALUE` are ignored.
     pub fn want_changes(&mut self, wanted: &Map<String, Value>) -> Vec<(String, Value, Value)> {
         let mut changes = Vec::new();
         let mut changed = false;
@@ -58,6 +64,9 @@ impl Base {
             }
             let same = self.keys.get(key).is_some_and(|entry| entry.value == *value) || (value.is_null() && !self.keys.contains_key(key));
             if same {
+                continue;
+            }
+            if (!self.keys.contains_key(key) && self.keys.len() >= MOST_KEYS) || value.to_string().len() > LONGEST_VALUE {
                 continue;
             }
             if !changed {
@@ -84,6 +93,18 @@ impl Base {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pipe_has_a_limit() {
+        let mut pipe = Base::new(Map::new());
+        let many: Map<String, Value> = (0..MOST_KEYS + 10).map(|number| (format!("key.{number}"), json!(1))).collect();
+        assert_eq!(pipe.want_changes(&many).len(), MOST_KEYS);
+        let one = |key: &str, value: Value| Map::from_iter([(key.to_string(), value)]);
+        assert!(pipe.want(&one("key.1", json!(2))), "a key that is there still changes");
+        assert!(!pipe.want(&one("key.1", json!("x".repeat(LONGEST_VALUE)))), "the value is too long");
+        assert!(!pipe.want(&one("other", json!(1))));
+        assert_eq!(pipe.values()["key.1"], 2);
+    }
 
     #[test]
     fn wants_and_gets_down_the_pipe() {
